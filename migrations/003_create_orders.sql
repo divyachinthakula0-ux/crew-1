@@ -1,21 +1,22 @@
+-- 003: Orders (PostgreSQL / Supabase)
 CREATE TABLE IF NOT EXISTS orders (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id CHAR(36) NOT NULL,
-    project_id CHAR(36) NULL,
-    order_date TIMESTAMP NULL,
-    status VARCHAR(20) NOT NULL,
+    id           BIGSERIAL PRIMARY KEY,
+    user_id      UUID NOT NULL,
+    project_id   UUID,                       -- optional; matches projects.id (UUID)
+    order_date   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status       VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     total_amount DECIMAL(10,2) NOT NULL,
-    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_orders_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(id)
-        ON DELETE RESTRICT,
-
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT fk_orders_project
-        FOREIGN KEY (project_id)
-        REFERENCES projects(id)
-        ON DELETE SET NULL
-) ENGINE=InnoDB;
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,
+    CONSTRAINT chk_orders_status
+        CHECK (status IN ('PENDING','PROCESSING','COMPLETED','CANCELLED','REFUNDED')),
+    CONSTRAINT chk_orders_total_amount
+        CHECK (total_amount >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_orders_user_id    ON orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_orders_project_id ON orders(project_id);
