@@ -26,9 +26,9 @@ SELECT '11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa
        'sample.pdf','/test/sample.pdf','application/pdf'
 WHERE NOT EXISTS (SELECT 1 FROM files WHERE file_path='/test/sample.pdf');
 
-INSERT INTO reviews (project_id, user_id, rating, comment) VALUES
- ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222',5,'Test review')
-ON CONFLICT DO NOTHING;
+INSERT INTO reviews (project_id, user_id, rating, comment)
+SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222',5,'Test review'
+WHERE NOT EXISTS (SELECT 1 FROM reviews WHERE comment='Test review');
 
 INSERT INTO notifications (user_id, message)
 SELECT '11111111-1111-4111-8111-111111111111','Welcome (test notification)'
