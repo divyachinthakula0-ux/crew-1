@@ -1,30 +1,26 @@
-# Orders & Payments Tables
+# Database Schema (PostgreSQL / Supabase)
 
-Schema is migration-driven (001-005).
+Single source of truth = `migrations/` (run in order) + `seeds/`.
 
-## Orders Table
+```
+./run_all.sh "postgresql://user:pass@host:5432/dbname"
+```
+Safe to re-run: no DROP TABLE, all objects use IF NOT EXISTS / DROP TRIGGER IF EXISTS / ON CONFLICT.
 
-| Column Name | Data Type | Required/Optional | Key |
-|---|---|---|---|
-| id | BIGSERIAL | Required | Primary Key |
-| user_id | BIGINT | Required | Foreign Key → Users.user_id |
-| project_id | BIGINT | Optional | - |
-| order_date | TIMESTAMP | Required | - |
-| status | VARCHAR(20) | Required | - |
-| total_amount | DECIMAL(10,2) | Required | - |
-| created_at | TIMESTAMP | Required | - |
-| updated_at | TIMESTAMP | Required | - |
+| # | File | Tables / purpose |
+|---|------|------------------|
+| 001 | create_users | users (UUID id) |
+| 002 | create_projects | projects (user_id -> users.id, status CHECK) |
+| 003 | create_orders | orders (user_id -> users.id, project_id -> projects.id, status CHECK) |
+| 004 | create_payments | payments (order_id -> orders.id, payment_status CHECK) |
+| 005 | create_files_reviews_notifications | files, reviews, notifications |
+| 006 | updated_at_triggers | set_updated_at() trigger on users, projects, orders, payments |
 
-## Payments Table
+## Relationships
+- users 1-N projects (CASCADE) · users 1-N orders (RESTRICT) · projects 1-N orders (SET NULL)
+- orders 1-N payments (RESTRICT) · users/projects 1-N files (CASCADE)
+- projects 1-N reviews (CASCADE) · users 1-N reviews (CASCADE; a user may review a project more than once) · users 1-N notifications (CASCADE)
 
-| Column Name | Data Type | Required/Optional | Key |
-|---|---|---|---|
-| id | BIGSERIAL | Required | Primary Key |
-| order_id | BIGINT | Required | Foreign Key → Orders.id |
-| amount | DECIMAL(10,2) | Required | - |
-| payment_method | VARCHAR(50) | Required | - |
-| payment_status | VARCHAR(20) | Optional (default PENDING) | - |
-| transaction_reference | VARCHAR(255) | Optional | Unique |
-| paid_at | TIMESTAMP | Optional | - |
-| created_at | TIMESTAMP | Required | - |
-| updated_at | TIMESTAMP | Required | - |
+## `legacy/`
+Old, conflicting files (BIGINT users table, second payments table, Supabase hardening for a different
+"skillbridge" schema). NOT part of the migration chain. Do not run them with the migrations.
